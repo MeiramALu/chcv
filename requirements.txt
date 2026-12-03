@@ -2,3 +2,4 @@ Django==6.1.2
 python-dotenv==1.2.4
 requests==2.34.2
 tzdata==2026.5
+edge-tts==7.4.2

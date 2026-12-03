@@ -71,7 +71,7 @@ class TTSTests(TestCase):
                          'Қызыл түлкі сұрайды: суретте кім болады?')
         self.assertEqual(tts.normalize('ол НЕ ІСТЕЙДІ?'), 'ол не істейді?')
 
-    @override_settings(ELEVENLABS_API_KEY='')
+    @override_settings(ELEVENLABS_API_KEY='', EDGE_TTS_FALLBACK=False)
     def test_api_without_key_returns_503(self):
         r = self.client.get('/api/tts/', {'t': 'сәлем'})
         self.assertEqual(r.status_code, 503)
@@ -344,3 +344,17 @@ class KioskAndVariantTests(TestCase):
         self.assertIn('ab-B', self.client.get('/learn/').content.decode())
         self.client.post('/student/settings/', {'variant': 'A'})
         self.assertEqual(Student.objects.get(name='Б').variant, 'A')
+
+
+class TTSFallbackTests(TestCase):
+    @override_settings(ELEVENLABS_API_KEY='', EDGE_TTS_FALLBACK=True, MEDIA_ROOT='/tmp/mnemo_test_media')
+    def test_edge_used_without_key(self):
+        with mock.patch.object(tts, '_edge_generate', return_value=b'x' * 2000):
+            r = self.client.get('/api/tts/', {'t': 'сәлем қазақша'})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('edge_', r.json()['url'])
+
+    @override_settings(ELEVENLABS_API_KEY='', EDGE_TTS_FALLBACK=True)
+    def test_edge_failure_gives_503(self):
+        with mock.patch.object(tts, '_edge_generate', side_effect=tts.TTSUnavailable('x')):
+            self.assertEqual(self.client.get('/api/tts/', {'t': 'жоқ мәтін'}).status_code, 503)

@@ -108,6 +108,42 @@ def similarity(want, got):
     return difflib.SequenceMatcher(None, ' '.join(clean(want)), ' '.join(clean(got))).ratio()
 
 
+def _edge_generate(text):
+    """Тегін қазақша дауыс (Microsoft Edge TTS, кілтсіз) — ElevenLabs кілті жоқ не істемей тұрғанда."""
+    import asyncio
+    try:
+        import edge_tts
+    except ImportError as e:
+        raise TTSUnavailable('edge-tts орнатылмаған') from e
+
+    async def run():
+        buf = b''
+        comm = edge_tts.Communicate(text, settings.EDGE_TTS_VOICE)
+        async for chunk in comm.stream():
+            if chunk['type'] == 'audio':
+                buf += chunk['data']
+        return buf
+
+    try:
+        audio = asyncio.run(asyncio.wait_for(run(), 25))
+    except Exception as e:  # желі, таймаут, қызмет қатесі
+        raise TTSUnavailable(f'edge-tts қатесі: {e}') from e
+    if len(audio) < 1000:
+        raise TTSUnavailable('edge-tts бос жауап берді')
+    return audio
+
+
+def _edge_synthesize(text):
+    name = f"tts/edge_{hashlib.sha1((settings.EDGE_TTS_VOICE + '|' + text.lower()).encode('utf-8')).hexdigest()[:16]}.mp3"
+    if default_storage.exists(name):
+        return default_storage.url(name)
+    return default_storage.url(default_storage.save(name, ContentFile(_edge_generate(text))))
+
+
+def _eleven_available():
+    return bool(settings.ELEVENLABS_API_KEY) and time.monotonic() >= _blocked_until
+
+
 def synthesize(text, verify=False, attempts=3, force=False, keep_above=None):
     """mp3 файлының URL-ін қайтарады (кэштен немесе ElevenLabs-тен).
 
@@ -123,9 +159,21 @@ def synthesize(text, verify=False, attempts=3, force=False, keep_above=None):
     if url:
         return (url, None, '') if verify else url
 
+    if not _eleven_available():
+        if not settings.EDGE_TTS_FALLBACK:
+            raise TTSUnavailable('ELEVENLABS_API_KEY берілмеген')
+        url = _edge_synthesize(text)
+        return (url, None, '') if verify else url
+
     best, best_score, heard = None, -1.0, ''
     for _ in range(attempts if verify else 1):
-        audio = _generate(text)
+        try:
+            audio = _generate(text)
+        except TTSUnavailable:
+            if not settings.EDGE_TTS_FALLBACK:
+                raise
+            url = _edge_synthesize(text)
+            return (url, None, '') if verify else url
         if not verify:
             best = audio
             break
@@ -148,6 +196,8 @@ def synthesize(text, verify=False, attempts=3, force=False, keep_above=None):
 def status():
     """Мұғалім панелі үшін: кілт бар ма, жұмыс істей ме."""
     if not settings.ELEVENLABS_API_KEY:
+        if settings.EDGE_TTS_FALLBACK:
+            return {'ok': True, 'msg': 'ElevenLabs кілті жоқ — тегін қазақша дауыс (Edge TTS) қолданылады.'}
         return {'ok': False, 'msg': 'Кілт .env файлында берілмеген — браузер дауысы қолданылады.'}
     try:
         r = requests.get('https://api.elevenlabs.io/v1/user/subscription',

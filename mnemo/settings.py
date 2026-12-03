@@ -90,6 +90,10 @@ ELEVENLABS_MODEL = os.getenv('ELEVENLABS_MODEL', 'eleven_v3')  # қазақ ті
 ELEVENLABS_LANGUAGE = os.getenv('ELEVENLABS_LANGUAGE', 'kk')
 ELEVENLABS_STABILITY = float(os.getenv('ELEVENLABS_STABILITY', '1.0'))  # v3: 0.0 / 0.5 / 1.0 — 1.0 айтылымы тұрақты
 
+# Кілт жоқ болса — тегін қазақша дауыс (Microsoft Edge TTS, kk-KZ-AigulNeural / kk-KZ-DauletNeural)
+EDGE_TTS_FALLBACK = env_bool('EDGE_TTS_FALLBACK', True)
+EDGE_TTS_VOICE = os.getenv('EDGE_TTS_VOICE', 'kk-KZ-AigulNeural')
+
 # --- Қауіпсіздік және құрылғылар ---
 TEACHER_PIN = os.getenv('TEACHER_PIN', '').strip()              # бос болса — мұғалім беттері ашық
 GENERATE_COOLDOWN = float(os.getenv('GENERATE_COOLDOWN', '3'))  # секунд: суретті жиі генерациялаудан қорғау
