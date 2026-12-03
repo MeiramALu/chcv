@@ -104,4 +104,4 @@ IMAGE_PROVIDER = os.getenv('IMAGE_PROVIDER', 'pollinations')  # pollinations | n
 POLLINATIONS_TOKEN = os.getenv('POLLINATIONS_TOKEN', '')
 POLLINATIONS_MODEL = os.getenv('POLLINATIONS_MODEL', 'flux')
 IMAGE_SIZE = int(os.getenv('IMAGE_SIZE', '768'))
-IMAGE_TIMEOUT = int(os.getenv('IMAGE_TIMEOUT', '90'))
+IMAGE_TIMEOUT = int(os.getenv('IMAGE_TIMEOUT', '120'))

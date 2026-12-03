@@ -241,7 +241,7 @@
     if (busy || !(sel.who && sel.act)) return;
     busy = true; lastError = false; renderSentence();
     const r = $('#result');
-    r.innerHTML = '<div class="loader" role="status"><div class="bar"></div>Сурет салынып жатыр…</div>';
+    r.innerHTML = '<div class="loader" role="status"><div class="bar"></div>Сурет салынып жатыр… (кейде 1 минутқа дейін)</div>';
     const text = sentence();
     speak([text, PH.drawing]);
     track('generate', { v: text.slice(0, 100) });
