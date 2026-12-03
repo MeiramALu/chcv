@@ -17,7 +17,11 @@ class Student(models.Model):
     big_font = models.BooleanField('Үлкен қаріп және кең аралық', default=False)
     rate = models.FloatField('Оқу жылдамдығы', default=0.9)
 
-    SETTINGS = ('syllables', 'first_letter', 'auto_speak', 'big_font', 'rate')
+    # A/B тест: интерфейс нұсқасы (A — негізгі, B — ірі карточкалар)
+    VARIANTS = [('A', 'A — негізгі'), ('B', 'B — ірі карточкалар')]
+    variant = models.CharField('A/B нұсқа', max_length=1, choices=VARIANTS, default='A')
+
+    SETTINGS =('syllables', 'first_letter', 'auto_speak', 'big_font', 'rate')
 
     class Meta:
         verbose_name = 'Оқушы'
@@ -81,3 +85,45 @@ class Artwork(models.Model):
 
     def emojis_json(self):
         return json.dumps(self.emojis(), ensure_ascii=False)
+
+
+class Event(models.Model):
+    """Қолданушы әрекетінің журналы: клик (heatmap), таңдау, қате, генерация.
+    Бір бет ашылуы = бір `pv` (page view); бір `pv` ішіндегі жұмыс = бір тапсырма."""
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='events', verbose_name='Оқушы')
+    created = models.DateTimeField('Уақыты', auto_now_add=True)
+    pv = models.CharField('Бет ашылу ID', max_length=24, db_index=True)
+    page = models.CharField('Бет', max_length=20)
+    variant = models.CharField('A/B нұсқа', max_length=1, default='A')
+    kind = models.CharField('Түрі', max_length=20, db_index=True)
+    ms = models.PositiveIntegerField('Бет ашылғаннан бергі мс', default=0)
+    x = models.FloatField('X (0..1)', null=True, blank=True)
+    y = models.FloatField('Y (0..1)', null=True, blank=True)
+    target = models.CharField('Нысана', max_length=60, blank=True)
+    value = models.CharField('Мән', max_length=120, blank=True)
+
+    class Meta:
+        verbose_name = 'Оқиға'
+        verbose_name_plural = 'Оқиғалар'
+        ordering = ['-created', '-id']
+
+    def __str__(self):
+        return f'{self.page}:{self.kind} {self.target}'
+
+
+class SusResponse(models.Model):
+    """System Usability Scale: 10 сұрақ, әрқайсысы 1–5."""
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='sus', verbose_name='Оқушы')
+    created = models.DateTimeField('Уақыты', auto_now_add=True)
+    variant = models.CharField('A/B нұсқа', max_length=1, default='A')
+    answers = models.JSONField('Жауаптар')
+    score = models.FloatField('SUS ұпайы')
+    respondent = models.CharField('Респондент', max_length=60, blank=True)
+
+    class Meta:
+        verbose_name = 'SUS сауалнама'
+        verbose_name_plural = 'SUS сауалнамалар'
+        ordering = ['-created']
+
+    def __str__(self):
+        return f'SUS {self.score:g} ({self.student})'

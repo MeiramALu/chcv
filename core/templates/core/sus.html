@@ -1,0 +1,36 @@
+{% extends 'core/base.html' %}
+{% block title %}SUS сауалнама — МнемоСурет{% endblock %}
+{% block content %}
+<h2 class="view-title">SUS — жүйенің юзабилити шкаласы</h2>
+<p class="view-sub">System Usability Scale: 10 сұрақ, әрқайсысына 1 («мүлде келіспеймін») — 5 («толық келісемін») деп жауап беріңіз.
+Нәтиже 0–100 ұпайға айналады; 68-ден жоғары — орташадан жақсы. Балаға арналған сеансты мұғалім немесе ата-ана толтырады.</p>
+
+{% if result %}
+<div class="sus-result" role="status">
+  <div class="v">{{ result.score|floatformat:1 }}</div>
+  <div><b>Баға {{ result.grade }}</b> — {{ result.word }}.<br>
+  <span class="muted">Жауап «{{ student.name }}» оқушысының A/B нұсқасымен ({{ student.variant }}) сақталды. Орташа нәтиже — <a href="{% url 'analytics' %}">аналитикада</a>.</span></div>
+</div>
+{% endif %}
+{% if error %}<div class="status bad" role="alert">{{ error }}</div>{% endif %}
+
+<form method="post" class="sus-form">{% csrf_token %}
+  <label class="resp">Респондент (міндетті емес) <input class="field" name="respondent" maxlength="60" placeholder="мұғалім / ата-ана"></label>
+  {% for i, q in questions %}
+  <fieldset>
+    <legend><span class="qn">{{ i }}</span> {{ q }}</legend>
+    <div class="scale">
+      {% for v in "12345" %}<label><input type="radio" name="q{{ i }}" value="{{ v }}" required><span>{{ v }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <button class="btn primary big">Нәтижені есептеу</button>
+</form>
+
+{% if history %}
+<h3 class="sub-title">Осы оқушының алдыңғы сауалнамалары</h3>
+<table class="tbl"><tr><th>Күні</th><th>Нұсқа</th><th>SUS</th><th>Респондент</th></tr>
+{% for h in history %}<tr><td>{{ h.created|date:"d.m.Y H:i" }}</td><td>{{ h.variant }}</td><td>{{ h.score|floatformat:1 }}</td><td>{{ h.respondent|default:"—" }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'core/base.html' %}
+{% block title %}Аналитика — МнемоСурет{% endblock %}
+{% block content %}
+<h2 class="view-title">Қолданушы аналитикасы</h2>
+<p class="view-sub">Барлық оқушылар бойынша: юзабилити-метрикалар, A/B тест, heatmap және сессия журналы.
+<a href="{% url 'teacher' %}">← Мұғалім панелі</a> · <a href="{% url 'sus' %}">SUS сауалнама</a></p>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">{{ overall.tasks }}</div><div class="l">Тапсырма (бет ашылу)</div></div>
+  <div class="kpi"><div class="v">{% if overall.tsr is not None %}{{ overall.tsr }}%{% else %}—{% endif %}</div><div class="l">Task Success Rate</div></div>
+  <div class="kpi"><div class="v">{% if overall.tot_median is not None %}{{ overall.tot_median }} с{% else %}—{% endif %}</div><div class="l">Time on Task (медиана)</div></div>
+  <div class="kpi"><div class="v">{% if overall.error_rate is not None %}{{ overall.error_rate }}%{% else %}—{% endif %}</div><div class="l">Error Rate · {{ overall.errors }} қате</div></div>
+</div>
+<div class="kpis one-row">
+  <div class="kpi"><div class="v">{% if sus_avg is not None %}{{ sus_avg }}{% else %}—{% endif %}</div>
+    <div class="l">Орташа SUS{% if sus_grade %} · баға {{ sus_grade.0 }} ({{ sus_grade.1 }}){% endif %} · n={{ sus_count }}</div></div>
+  <div class="kpi wide"><div class="l">Анықтамалар: <b>тапсырма</b> — студиядағы бір бет ашылуы (кемінде бір таңдау); <b>сәтті</b> — сурет/эскиз алынды;
+    <b>қате</b> — құлыпталған қадамға басу, «сөз табылмады», генерация қатесі; Error Rate = қате / (қате + таңдау).</div></div>
+</div>
+
+<h3 class="sub-title">A/B тест: A — негізгі интерфейс, B — ірі карточкалар және бекітілген «Сурет салу» батырмасы</h3>
+<table class="tbl ab">
+  <tr><th>Көрсеткіш</th><th>A</th><th>B</th><th>Айырмашылық</th></tr>
+  <tr><td>Тапсырма саны</td><td>{{ ab.A.tasks }}</td><td>{{ ab.B.tasks }}</td><td></td></tr>
+  <tr><td>Task Success Rate</td><td>{{ ab.A.tsr|default_if_none:"—" }}{% if ab.A.tsr is not None %}%{% endif %}</td><td>{{ ab.B.tsr|default_if_none:"—" }}{% if ab.B.tsr is not None %}%{% endif %}</td><td>{{ ab.tsr_verdict }}{% if ab.p_tsr is not None %} (p={{ ab.p_tsr }}){% endif %}</td></tr>
+  <tr><td>Time on Task, медиана (с)</td><td>{{ ab.A.tot_median|default_if_none:"—" }}</td><td>{{ ab.B.tot_median|default_if_none:"—" }}</td><td>{{ ab.tot_verdict }}{% if ab.p_tot is not None %} (p={{ ab.p_tot }}){% endif %}</td></tr>
+  <tr><td>Қате / тапсырма</td><td>{{ ab.A.errors_per_task|default_if_none:"—" }}</td><td>{{ ab.B.errors_per_task|default_if_none:"—" }}</td><td></td></tr>
+  <tr><td>Error Rate</td><td>{{ ab.A.error_rate|default_if_none:"—" }}{% if ab.A.error_rate is not None %}%{% endif %}</td><td>{{ ab.B.error_rate|default_if_none:"—" }}{% if ab.B.error_rate is not None %}%{% endif %}</td><td></td></tr>
+  <tr><td>SUS (орташа)</td><td>{{ ab.A.sus|default_if_none:"—" }} (n={{ ab.A.sus_n }})</td><td>{{ ab.B.sus|default_if_none:"—" }} (n={{ ab.B.sus_n }})</td><td></td></tr>
+</table>
+<p class="muted">{% if ab.winner %}<b>Жеңімпаз нұсқа: {{ ab.winner }}.</b>{% else %}Әзірге статистикалық мәнді жеңімпаз жоқ.{% endif %}
+Оқушының нұсқасы мұғалім панелінде өзгертіледі; жаңа оқушылар кезекпен A/B-ға бөлінеді.</p>
+
+<h3 class="sub-title">Heatmap: кликтер картасы</h3>
+<div class="tabs">{% for p in pages %}<a class="tab {% if p == page %}on{% endif %}" href="?page={{ p }}">{{ p }}</a>{% endfor %}</div>
+<div class="heat-wrap">
+  <div class="heat-board"><canvas id="heat" width="960" height="600" aria-label="Клик heatmap"></canvas></div>
+  <div class="heat-side">
+    <b>Ең жиі басылған элементтер</b>
+    <ol>{% for t, n in targets %}<li>{{ t }} <span class="muted">× {{ n }}</span></li>{% empty %}<li class="muted">Деректер жоқ</li>{% endfor %}</ol>
+    <p class="muted">Координаттар — көрінетін терезенің үлесі (0–1). Нүктелер саны: {{ heat|length }}.</p>
+  </div>
+</div>
+
+<h3 class="sub-title">Сессия журналы (соңғы 40 оқиға)</h3>
+<table class="tbl log"><tr><th>Уақыты</th><th>Оқушы</th><th>Бет</th><th>Нұсқа</th><th>Оқиға</th><th>Нысана / мән</th><th>мс</th></tr>
+{% for e in log %}<tr><td>{{ e.created|date:"d.m H:i:s" }}</td><td>{{ e.student.name }}</td><td>{{ e.page }}</td><td>{{ e.variant }}</td><td>{{ e.kind }}</td><td>{{ e.target }} {{ e.value }}</td><td>{{ e.ms }}</td></tr>
+{% empty %}<tr><td colspan="7" class="muted">Оқиғалар әлі жоқ — студияны ашып, бірнеше карточка таңдаңыз.</td></tr>{% endfor %}
+</table>
+{{ heat|json_script:"heat-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const pts = JSON.parse(document.getElementById('heat-data').textContent);
+  const cv = document.getElementById('heat'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.fillStyle = '#F4F6F9'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#DDE2EA'; g.lineWidth = 1;
+  for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(W * i / 10, 0); g.lineTo(W * i / 10, H); g.stroke(); }
+  for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(0, H * i / 6); g.lineTo(W, H * i / 6); g.stroke(); }
+  // әр клик жартылай мөлдір дақ қалдырады; дақтар қабаттасқан жерде альфа артады да, түске боялады
+  const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
+  const l = layer.getContext('2d');
+  pts.forEach(([x, y]) => {
+    const gr = l.createRadialGradient(x * W, y * H, 0, x * W, y * H, 38);
+    gr.addColorStop(0, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    l.fillStyle = gr; l.fillRect(x * W - 38, y * H - 38, 76, 76);
+  });
+  const img = l.getImageData(0, 0, W, H), d = img.data;
+  const ramp = (a) => { // 0..1 → көк → сары → қызыл
+    const t = Math.min(1, a * 2.2);
+    return t < .5 ? [60 + 390 * t, 140 + 100 * t, 215 - 330 * t] : [255, 255 - 510 * (t - .5), 40 - 80 * (t - .5)];
+  };
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3] / 255; if (!a) continue;
+    const [r, gg, b] = ramp(a); d[i] = r; d[i + 1] = gg; d[i + 2] = Math.max(0, b); d[i + 3] = Math.min(255, 70 + a * 420);
+  }
+  l.putImageData(img, 0, 0);
+  g.drawImage(layer, 0, 0);
+  if (!pts.length) { g.fillStyle = '#5A6275'; g.font = '20px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('Бұл бет бойынша клик әлі жоқ', W / 2, H / 2); }
+})();
+</script>
+{% endblock %}

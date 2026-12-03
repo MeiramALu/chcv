@@ -1,0 +1,13 @@
+{% extends 'core/base.html' %}
+{% block title %}Ересектер қақпасы — МнемоСурет{% endblock %}
+{% block content %}
+<h2 class="view-title">Мұғалімге арналған бөлім</h2>
+<p class="view-sub">Статистика мен баптауларды ересек адам ғана өзгерте алады. PIN енгізіңіз.</p>
+<form method="post" class="settings one narrow">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <label for="pin">PIN-код</label>
+  <input id="pin" class="field" type="password" name="pin" inputmode="numeric" autocomplete="off" autofocus required>
+  {% if error %}<div class="status bad" role="alert">{{ error }}</div>{% endif %}
+  <div><button class="btn primary">Ашу</button></div>
+</form>
+{% endblock %}

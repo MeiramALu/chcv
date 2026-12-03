@@ -105,5 +105,58 @@ window.Mnemo = (() => {
 
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  return { $, toast, post, speak, stop, preload, sketch, esc };
+  // ---------- архитектура: Flux-тәрізді бір бағытты күй (action → reducer → subscribers) ----------
+  // Күй тек dispatch арқылы өзгереді; reducer таза функция (жаңа объект қайтарады);
+  // жазылушылар (render, аналитика) әр action-нан кейін state мен action алады.
+  function createStore(reducer, initial) {
+    let state = initial; const subs = [];
+    return {
+      getState: () => state,
+      subscribe(fn) { subs.push(fn); return () => subs.splice(subs.indexOf(fn), 1); },
+      dispatch(action) { state = reducer(state, action); subs.forEach(fn => fn(state, action)); return action; },
+    };
+  }
+
+  // ---------- аналитика: клик (heatmap), әрекеттер, A/B ----------
+  // Оқиғалар буфердеп, 4 секунд сайын және бет жабылғанда пакетпен жіберіледі.
+  const TRACKED = ['home', 'learn', 'create', 'kiosk', 'gallery', 'sus'];
+  const page = document.body.dataset.page || '';
+  const pv = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const t0 = performance.now();
+  let queue = [];
+
+  function track(k, extra = {}) {
+    if (!TRACKED.includes(page)) return;
+    queue.push({ k, t: Math.round(performance.now() - t0), ...extra });
+    if (queue.length >= 40) flush();
+  }
+
+  function flush() {
+    if (!queue.length) return;
+    const events = queue; queue = [];
+    fetch('/api/events/', {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: JSON.stringify({ pv, page, events }),
+    }).catch(() => { queue = events.concat(queue).slice(-200); });
+  }
+  setInterval(flush, 4000);
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+  const labelOf = (el) => {
+    const t = el.closest('[data-track], button, a, input, select, summary, .card, .slot');
+    if (!t) return '';
+    return (t.dataset.track || t.id || t.getAttribute('aria-label') || t.title || t.textContent || t.tagName)
+      .replace(/\s+/g, ' ').trim().slice(0, 50);
+  };
+  document.addEventListener('click', (e) => {
+    track('click', {
+      x: +(e.clientX / innerWidth).toFixed(3), y: +(e.clientY / innerHeight).toFixed(3),
+      tg: labelOf(e.target),
+    });
+  }, true);
+  track('page', { v: document.body.dataset.variant || '' });
+
+  return { $, toast, post, speak, stop, preload, sketch, esc, createStore, track, flush };
 })();

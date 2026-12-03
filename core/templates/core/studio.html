@@ -12,17 +12,30 @@
     <div class="guide">
       <div class="guide-mascot" id="guideMascot"></div>
       <div class="guide-text" id="guideText"></div>
-      <button class="icon-btn" id="guideSay" title="Тыңдау"><svg><use href="#i-sound"/></svg></button>
+      <button class="icon-btn" id="guideSay" title="Тыңдау" aria-label="Қадам сұрағын тыңдау"><svg><use href="#i-sound"/></svg></button>
     </div>
     <div class="cards" id="cards"></div>
     <div class="typebox">
       <div class="typebox-row">
         <svg class="typebox-ico"><use href="#i-type"/></svg>
-        <input id="typeInput" placeholder="Сөзді жазыңыз немесе айтыңыз" autocomplete="off" spellcheck="false">
-        <button class="icon-btn mic" id="micBtn" title="Дауыспен енгізу"><svg><use href="#i-mic"/></svg></button>
+        <input id="typeInput" placeholder="Сөзді жазыңыз немесе айтыңыз" aria-label="Сөзді жазу" autocomplete="off" spellcheck="false">
+        <button class="icon-btn mic" id="micBtn" title="Дауыспен енгізу" aria-label="Дауыспен енгізу"><svg><use href="#i-mic"/></svg></button>
       </div>
-      <div class="suggest" id="suggest"></div>
+      <div class="suggest" id="suggest" aria-live="polite"></div>
     </div>
+    <div class="access-row">
+      <button class="btn" id="scanBtn" aria-pressed="false" title="Бір түймемен таңдау: карточкалар кезекпен жарқырайды, бос орын пернесімен таңдалады">Сканерлеу режимі</button>
+      {% if kiosk %}<button class="btn" id="restartBtn">Жаңадан бастау</button>{% endif %}
+    </div>
+    <details class="help-peek">
+      <summary>Жылдам әрекеттер (пернетақта және дауыс)</summary>
+      <ul>
+        <li><kbd>1</kbd>–<kbd>9</kbd> — карточканы таңдау; қайта басу — таңдауды алу</li>
+        <li><kbd>←</kbd> <kbd>→</kbd> — қадамды ауыстыру · <kbd>Enter</kbd> — сурет салу · <kbd>S</kbd> — тыңдау · <kbd>Esc</kbd> — тазалау</li>
+        <li>Сканерлеу: карточка жарқырағанда <kbd>Бос орын</kbd> немесе кез келген үлкен батырма</li>
+        <li>Дауыс командалары (🎤): «сурет сал», «тыңда», «келесі», «артқа», «тазала», «көмек»</li>
+      </ul>
+    </details>
   </div>
   <aside class="right">
     <div class="panel-title">Құрастырылған сөйлем</div>
@@ -38,6 +51,6 @@
 </div>
 {{ data|json_script:"mnemo-data" }}
 {{ prefs|json_script:"mnemo-prefs" }}
-<script>window.MNEMO_MODE = "{{ mode }}";</script>
+<script>window.MNEMO_MODE = "{{ mode }}"; window.MNEMO_KIOSK = {{ kiosk|yesno:"true,false" }};</script>
 {% endblock %}
 {% block scripts %}<script src="{% static 'core/studio.js' %}"></script>{% endblock %}

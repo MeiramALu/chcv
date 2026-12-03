@@ -1,0 +1,31 @@
+{% extends 'core/base.html' %}
+{% block title %}Юзабилити-аудит — МнемоСурет{% endblock %}
+{% block content %}
+<h2 class="view-title">Юзабилити-аудит</h2>
+<p class="view-sub">Якоб Нильсеннің 10 эвристикасы бойынша эвристикалық бағалау және когнитивті шолу.
+Табылған олқылықтар: <b>{{ fixed }}</b> түзетілді, <b>{{ open }}</b> ашық. Severity: 0 — мәселе емес … 4 — катастрофа.</p>
+
+<div class="heur">
+{% for h in heuristics %}
+  <section class="h-card">
+    <h3><span class="qn">{{ h.n }}</span> {{ h.name }}</h3>
+    <p class="h-ok">✔ {{ h.ok }}</p>
+    {% for f in h.findings %}
+    <div class="finding">
+      <span class="sev s{{ f.sev }}" title="Severity {{ f.sev }}">{{ f.sev }}</span>
+      <div>{{ f.text }}<br><span class="muted">{% if f.status == 'fixed' %}Түзетілген: {% else %}Ашық: {% endif %}{{ f.fix }}</span></div>
+      <span class="st {{ f.status }}">{% if f.status == 'fixed' %}түзетілді{% else %}ашық{% endif %}</span>
+    </div>
+    {% empty %}<p class="muted">Олқылық табылған жоқ.</p>{% endfor %}
+  </section>
+{% endfor %}
+</div>
+
+<h3 class="sub-title">Когнитивті шолу (Cognitive Walkthrough)</h3>
+<table class="tbl walk">
+  <tr><th>Қадам</th>{% for q in walk_q %}<th>{{ q }}</th>{% endfor %}<th>Тәуекел</th></tr>
+  {% for w in walk %}<tr><td><b>{{ w.step }}</b></td>{% for a in w.answers %}<td>{{ a }}</td>{% endfor %}<td>{{ w.risk }}</td></tr>{% endfor %}
+</table>
+<p class="muted">Severity шкаласы:
+{% for k, v in severity.items %}<span class="sev s{{ k }}">{{ k }}</span> {{ v }}&nbsp;&nbsp;{% endfor %}</p>
+{% endblock %}
